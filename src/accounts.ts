@@ -19,6 +19,8 @@ export type Child = {
   nickname: string
   group: AgeGroup
   pin: Secret
+  /** Day 1 of this child's programme: the day the account was created. */
+  startedAt: string
 }
 
 export type Family = {
@@ -146,6 +148,7 @@ export async function registerFamily(input: NewFamily): Promise<Family> {
   if (phoneTaken(input.whatsapp)) throw new DuplicateAccountError('whatsapp')
   if (input.email && emailTaken(input.email)) throw new DuplicateAccountError('email')
 
+  const createdAt = new Date().toISOString()
   const children: Child[] = []
   for (const c of input.children) {
     children.push({
@@ -154,6 +157,7 @@ export async function registerFamily(input: NewFamily): Promise<Family> {
       nickname: c.nickname.trim(),
       group: c.group,
       pin: await makeSecret(c.pin),
+      startedAt: createdAt,
     })
   }
   const family: Family = {
@@ -163,7 +167,7 @@ export async function registerFamily(input: NewFamily): Promise<Family> {
     email: input.email ? normalizeEmail(input.email) || undefined : undefined,
     password: await makeSecret(input.password),
     consent: { storeData: true, championsList: input.championsList, news: input.news },
-    createdAt: new Date().toISOString(),
+    createdAt,
     children,
     failedAttempts: 0,
   }
@@ -205,6 +209,15 @@ export async function logIn(phone: string, pin: string): Promise<LoginResult> {
   }
   writeAll(families)
   return { ok: false, reason: 'no-match', attemptsLeft: MAX_ATTEMPTS - family.failedAttempts }
+}
+
+/** When a child's Day 1 was (falls back to the account date for older records). */
+export function startDateOf(childId: string): string | null {
+  for (const f of readAll()) {
+    const c = f.children.find((x) => x.id === childId)
+    if (c) return c.startedAt ?? f.createdAt
+  }
+  return null
 }
 
 // ---------- remembered phone number ----------

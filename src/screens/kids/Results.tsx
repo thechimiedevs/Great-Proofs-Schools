@@ -1,6 +1,7 @@
-import { Link } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { img, subjects, type Subject } from '../../assets'
-import { Phone, ProgressRing, Title, TopBar } from '../../components/ui'
+import { Cta, Phone, ProgressRing, Title, TopBar } from '../../components/ui'
+import { useProgramme } from '../../programme'
 
 const results: { subject: Subject; correct: boolean; question: string; detail: string }[] = [
   { subject: 'maths', correct: true, question: 'What is 7 × 8?', detail: 'Your answer: 56' },
@@ -25,10 +26,35 @@ const results: { subject: Subject; correct: boolean; question: string; detail: s
 ]
 
 export default function Results() {
+  const programme = useProgramme()
+  if (!programme) return <Navigate to="/login" replace />
+  const { day } = programme
+
+  // Results for a day appear the day after it opens, so Day 1 has none yet.
+  if (day === 1) {
+    return (
+      <Phone>
+        <TopBar back="/home" />
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', padding: '24px 32px 0' }}>
+          <img src={img.trophy} alt="" width={120} height={120} />
+          <Title bold="Results" light="arrive tomorrow" style={{ marginTop: 16 }} />
+          <p className="muted" style={{ margin: '12px 0 0', fontSize: 14, lineHeight: 1.55 }}>
+            Play today's 5 questions, then come back tomorrow to see how you did.
+          </p>
+        </div>
+        <div className="push-bottom" style={{ padding: '24px 28px 36px' }}>
+          <Cta to="/quiz" center>
+            Play Day 1
+          </Cta>
+        </div>
+      </Phone>
+    )
+  }
+
   return (
     <Phone>
-      <TopBar back="/home" right={<span className="muted" style={{ fontSize: 13 }}>Tue 15 Dec</span>} />
-      <Title bold="Day 2" light="results" style={{ margin: '12px 28px 0' }} />
+      <TopBar back="/home" />
+      <Title bold={`Day ${day - 1}`} light="results" style={{ margin: '12px 28px 0' }} />
 
       <div
         className="bg-orange"
@@ -78,7 +104,7 @@ export default function Results() {
       <div className="dock push-bottom">
         <img src={img.rabbitQuiz} alt="" width={48} height={48} />
         <div className="dock__text">
-          <div className="dock__title">Day 3 is open</div>
+          <div className="dock__title">Day {day} is open</div>
           <div className="dock__sub">5 new questions</div>
         </div>
         <Link

@@ -165,7 +165,7 @@ export default function Inbox() {
           <textarea
             rows={2}
             style={{ background: 'var(--paper)' }}
-            defaultValue="Day 3 is live! Today's fun question is all about Christmas food. Good luck, thinkers!"
+            defaultValue="New questions are ready! Today's fun question is all about Christmas food. Good luck, thinkers!"
           />
         </label>
         <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>

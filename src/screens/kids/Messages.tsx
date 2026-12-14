@@ -10,13 +10,13 @@ type Msg =
   | { kind: 'me'; text: string }
 
 const sample = (nickname: string): Msg[] => [
-  { kind: 'date', text: 'Mon 14 Dec' },
+  { kind: 'date', text: 'Day 1' },
   {
     kind: 'school',
     from: 'Great Proof Team · to everyone',
-    text: 'Welcome to Holiday Brain Boost! A new quiz opens every morning at 7:00 AM.',
+    text: "Welcome to Holiday Brain Boost! You'll get 5 new questions every day for 9 days.",
   },
-  { kind: 'date', text: 'Tue 15 Dec' },
+  { kind: 'date', text: 'Day 2' },
   { kind: 'me', text: 'Why do plants need sunlight?' },
   {
     kind: 'school',

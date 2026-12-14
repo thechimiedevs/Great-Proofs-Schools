@@ -35,7 +35,9 @@ export default function Welcome() {
         />
       </div>
       <p className="muted" style={{ margin: '26px 40px 0', textAlign: 'center', fontSize: 14, lineHeight: 1.55 }}>
-        5 quick questions a day, 14 – 23 December.
+        5 quick questions a day for 9 days,
+        <br />
+        starting the day you sign up.
         <br />
         Rising Stars (3&nbsp;–&nbsp;6) and Shining Stars (7&nbsp;–&nbsp;12).
       </p>

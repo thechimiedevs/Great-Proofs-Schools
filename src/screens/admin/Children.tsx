@@ -21,9 +21,9 @@ const stats = [
 ]
 
 const days = [
-  { n: 1, date: 'Mon 14', checkIn: '7:42 AM', learning: '3 / 3', fun: '2', finished: '7:51 AM', done: true },
-  { n: 2, date: 'Tue 15', checkIn: '9:05 AM', learning: '2 / 3', fun: '2', finished: '9:14 AM', done: true },
-  { n: 3, date: 'Wed 16', checkIn: '8:10 AM', learning: 'In progress', fun: '–', finished: '–', done: false },
+  { n: 1, checkIn: '7:42 AM', learning: '3 / 3', fun: '2', finished: '7:51 AM', done: true },
+  { n: 2, checkIn: '9:05 AM', learning: '2 / 3', fun: '2', finished: '9:14 AM', done: true },
+  { n: 3, checkIn: '8:10 AM', learning: 'In progress', fun: '–', finished: '–', done: false },
 ]
 
 const cell: React.CSSProperties = { padding: '12px 10px', borderBottom: '1.5px solid var(--line-soft)' }
@@ -121,7 +121,7 @@ export default function Children() {
               <h2 style={{ margin: 0, fontWeight: 700, fontSize: 24 }}>
                 Chidera <span style={{ fontWeight: 400 }}>· StarDera</span>
               </h2>
-              Shining Star (7–12) · Registered 12 Dec
+              Shining Star (7–12) · Joined 12 Dec · on Day 3 of 9
               <br />
               Parent: Mrs Adaeze Okafor · +234 803 ••• 0000
               <br />
@@ -167,7 +167,7 @@ export default function Children() {
                 {days.map((d) => (
                   <tr key={d.n}>
                     <td style={cell}>
-                      <b>{d.n}</b> · {d.date}
+                      <b>Day {d.n}</b>
                     </td>
                     <td style={cell}>{d.checkIn}</td>
                     <td style={cell}>{d.done ? d.learning : <span className="muted">{d.learning}</span>}</td>

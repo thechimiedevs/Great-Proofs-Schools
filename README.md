@@ -1,8 +1,9 @@
 # Great Proof Schools · Holiday Brain Boost
 
-Web app for the Great Proof Schools Holiday Brain Boost (14 – 23 December): five quick
-quiz questions a day for Rising Stars (3 – 6) and Shining Stars (7 – 12), plus a portal for
-school staff. The UI follows **Option B · Bold & bright** from the design canvas.
+Web app for the Great Proof Schools Holiday Brain Boost: five quick quiz questions a day for
+nine days, for Rising Stars (3 – 6) and Shining Stars (7 – 12), plus a portal for school staff.
+There are no fixed dates: each child's Day 1 is the day their account is created, and a new day
+opens each day after that (`src/programme.ts`). The UI follows **Option B · Bold & bright** from the design canvas.
 
 Built with React, TypeScript, Vite and React Router. All data is sample data for now.
 

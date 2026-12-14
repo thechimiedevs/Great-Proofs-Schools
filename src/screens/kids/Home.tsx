@@ -3,6 +3,7 @@ import { Link, Navigate } from 'react-router-dom'
 import { img, subjects, type Subject } from '../../assets'
 import { ArrowRight, Check } from '../../components/Icons'
 import { Avatar, Phone, ProgressRing } from '../../components/ui'
+import { useProgramme } from '../../programme'
 import { initialOf, useSession } from '../../session'
 
 const today: { subject: Subject; label: string }[] = [
@@ -15,9 +16,11 @@ const today: { subject: Subject; label: string }[] = [
 export default function Home() {
   const [checkedIn, setCheckedIn] = useState(false)
   const { player } = useSession()
+  const programme = useProgramme()
 
-  // Home belongs to a logged-in child; send anyone else to pick their name first.
-  if (!player) return <Navigate to="/login" replace />
+  // Home belongs to a logged-in child; send anyone else to log in first.
+  if (!player || !programme) return <Navigate to="/login" replace />
+  const { day, finished, totalDays } = programme
 
   return (
     <Phone>
@@ -42,7 +45,7 @@ export default function Home() {
       <h1 className="title" style={{ margin: '26px 28px 0', fontSize: 24, lineHeight: 1.3 }}>
         Hi {player.nickname},
         <br />
-        <span>ready for Day 3?</span>
+        <span>{finished ? `you've opened all ${totalDays} days!` : `ready for Day ${day}?`}</span>
       </h1>
 
       <button
@@ -98,15 +101,15 @@ export default function Home() {
         <Link to="/quiz" className="bg-orange tile" style={{ gridRow: 'span 2' }}>
           <img src={img.rabbitQuiz} alt="" style={{ width: 150, height: 150, alignSelf: 'center', maxWidth: '100%' }} />
           <div>
-            <div style={{ fontWeight: 600, fontSize: 17 }}>Day 3 quiz</div>
-            <div style={{ fontSize: 12 }}>5 questions · open till 9 PM</div>
+            <div style={{ fontWeight: 600, fontSize: 17 }}>Day {day} quiz</div>
+            <div style={{ fontSize: 12 }}>5 questions</div>
           </div>
         </Link>
         <Link to="/results" className="bg-blue tile">
           <img src={img.trophy} alt="" width={56} height={56} />
           <div>
-            <div style={{ fontWeight: 600, fontSize: 15 }}>Day 2 results</div>
-            <div style={{ fontSize: 12 }}>4 stars earned</div>
+            <div style={{ fontWeight: 600, fontSize: 15 }}>{day > 1 ? `Day ${day - 1} results` : 'Results'}</div>
+            <div style={{ fontSize: 12 }}>{day > 1 ? 'See how you did' : 'First ones tomorrow'}</div>
           </div>
         </Link>
         <Link to="/days" className="bg-green tile">
@@ -125,11 +128,11 @@ export default function Home() {
       <div className="dock push-bottom">
         <img src={img.maths} alt="" width={44} height={44} />
         <div className="dock__text">
-          <div className="dock__title">Continue Day 3</div>
-          <div className="dock__sub">2 / 5 answered</div>
+          <div className="dock__title">Play Day {day}</div>
+          <div className="dock__sub">5 questions</div>
         </div>
-        <Link to="/quiz" aria-label="Continue quiz">
-          <ProgressRing size={54} value={0.4} track="var(--ink-track)" color="var(--orange)">
+        <Link to="/quiz" aria-label={`Play Day ${day}`}>
+          <ProgressRing size={54} value={0} track="var(--ink-track)" color="var(--orange)">
             <ArrowRight />
           </ProgressRing>
         </Link>

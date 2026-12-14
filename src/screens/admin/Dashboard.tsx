@@ -4,24 +4,25 @@ import { AdminHeader } from '../../components/AdminLayout'
 const stats = [
   { value: '214', label: 'Registered children', sub: '88 Rising Stars · 126 Shining Stars', className: 'bg-ink' },
   { value: '162', label: 'Checked in today', sub: '76% of children', className: 'bg-orange' },
-  { value: '131', label: 'Finished Day 3', sub: 'Average 2.4 / 3 correct', className: 'bg-blue' },
+  { value: '131', label: 'Finished today', sub: 'Average 2.4 / 3 correct', className: 'bg-blue' },
   { value: '7', label: 'Questions waiting', sub: 'from children', className: 'bg-tint-green' },
 ]
 
-// Quiz days (Sunday 20 is a rest day). Values only for days already played.
-const checkIns: { day: number; count?: number; today?: boolean }[] = [
-  { day: 14, count: 178 },
-  { day: 15, count: 171 },
-  { day: 16, count: 162, today: true },
-  { day: 17 },
-  { day: 18 },
-  { day: 19 },
-  { day: 21 },
-  { day: 22 },
-  { day: 23 },
+// Every child starts on the day they register, so children are spread across
+// programme days rather than all on the same one. Sample counts.
+const byDay: { day: number; count: number }[] = [
+  { day: 1, count: 38 },
+  { day: 2, count: 31 },
+  { day: 3, count: 29 },
+  { day: 4, count: 24 },
+  { day: 5, count: 22 },
+  { day: 6, count: 19 },
+  { day: 7, count: 18 },
+  { day: 8, count: 16 },
+  { day: 9, count: 17 },
 ]
 const maxBar = 150
-const maxCount = 178
+const maxCount = Math.max(...byDay.map((d) => d.count))
 
 const attention = [
   { strong: '12 children', text: " haven't played since Day 1", action: 'Remind', to: '#' },
@@ -31,14 +32,15 @@ const attention = [
 ]
 
 export default function Dashboard() {
+  const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })
   return (
     <>
-      <AdminHeader bold="Wednesday 16 Dec" light="Day 3 is live">
+      <AdminHeader bold={today} light="Programme overview">
         <span className="pill pill--strong bg-tint-yellow" style={{ padding: '0 14px' }}>
           Sample data
         </span>
         <Link to="/admin/questions" className="btn">
-          Preview tomorrow
+          Preview questions
         </Link>
         <Link to="/admin/inbox" className="btn btn--dark">
           Send a message
@@ -58,10 +60,10 @@ export default function Dashboard() {
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
         <section className="card" style={{ flex: '2 1 420px', minWidth: 0, padding: 24 }}>
           <h2 className="section-title" style={{ marginBottom: 14 }}>
-            Check-ins by day
+            Children on each programme day
           </h2>
           <div style={{ display: 'flex', gap: 10, alignItems: 'flex-end' }}>
-            {checkIns.map((d) => (
+            {byDay.map((d) => (
               <div
                 key={d.day}
                 style={{
@@ -74,19 +76,19 @@ export default function Dashboard() {
                   height: 190,
                 }}
               >
-                <span style={{ fontSize: 12, fontWeight: 600 }}>{d.count ?? ''}</span>
+                <span style={{ fontSize: 12, fontWeight: 600 }}>{d.count}</span>
                 <div
                   style={{
                     width: '100%',
                     maxWidth: 34,
-                    height: d.count ? Math.round((d.count / maxCount) * maxBar) : 6,
+                    height: Math.round((d.count / maxCount) * maxBar),
                     borderRadius: 12,
-                    background: d.count ? (d.today ? 'var(--orange)' : 'var(--ink)') : 'var(--line)',
+                    background: 'var(--ink)',
                   }}
-                  title={d.count ? `${d.count} check-ins on Dec ${d.day}` : `Dec ${d.day}: not yet open`}
+                  title={`${d.count} children on Day ${d.day}`}
                 />
                 <span className="muted" style={{ fontSize: 12 }}>
-                  {d.day}
+                  Day {d.day}
                 </span>
               </div>
             ))}

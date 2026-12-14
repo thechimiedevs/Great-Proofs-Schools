@@ -33,8 +33,8 @@ export default function LockedIn() {
         </div>
         <div className="bg-tint-blue" style={{ padding: 18, borderRadius: 28 }}>
           <img src={img.clock} alt="" width={40} height={40} />
-          <div style={{ marginTop: 10, fontWeight: 700, fontSize: 22 }}>7:00 AM</div>
-          <div style={{ fontSize: 12 }}>results tomorrow</div>
+          <div style={{ marginTop: 10, fontWeight: 700, fontSize: 22 }}>Tomorrow</div>
+          <div style={{ fontSize: 12 }}>your results arrive</div>
         </div>
       </div>
 

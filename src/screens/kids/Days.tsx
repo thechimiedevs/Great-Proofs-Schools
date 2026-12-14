@@ -1,20 +1,24 @@
+import { Navigate } from 'react-router-dom'
 import { img } from '../../assets'
 import { Cta, Phone, ProgressRing, Title, TopBar } from '../../components/ui'
-
-const pastDays = [
-  { day: 2, name: 'Tuesday 15', note: 'Done · 4 stars', done: true },
-  { day: 1, name: 'Monday 14', note: 'Done · 5 stars', done: true },
-  { day: 4, name: 'Thursday 17', note: 'Opens tomorrow at 7:00 AM', done: false },
-]
+import { useProgramme } from '../../programme'
 
 export default function Days() {
+  const programme = useProgramme()
+  if (!programme) return <Navigate to="/login" replace />
+  const { day, totalDays } = programme
+
+  // Earlier days (newest first), then tomorrow's day if there is one.
+  const earlier = Array.from({ length: day - 1 }, (_, i) => day - 1 - i)
+  const next = day < totalDays ? day + 1 : null
+
   return (
     <Phone>
       <TopBar
         back="/home"
         right={
           <span className="muted" style={{ fontSize: 13, marginRight: -6 }}>
-            14 – 23 Dec
+            Day {day} of {totalDays}
           </span>
         }
       />
@@ -35,48 +39,54 @@ export default function Days() {
             borderRadius: 36,
           }}
         >
-          <ProgressRing size={78} value={0.4} track="rgba(255,255,255,0.45)" color="var(--paper)">
-            3
+          <ProgressRing size={78} value={day / totalDays} track="rgba(255,255,255,0.45)" color="var(--paper)">
+            {day}
           </ProgressRing>
-          <span style={{ fontWeight: 600, fontSize: 19 }}>Wednesday 16 · Today</span>
-          <span style={{ fontSize: 13 }}>2 of 5 answered</span>
+          <span style={{ fontWeight: 600, fontSize: 19 }}>Day {day} · Today</span>
+          <span style={{ fontSize: 13 }}>5 new questions</span>
         </div>
 
-        {pastDays.map((d) => (
-          <div
-            key={d.day}
-            className="card"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 16,
-              padding: '16px 20px',
-              borderRadius: 32,
-              opacity: d.done ? 1 : 0.55,
-            }}
-          >
-            <ProgressRing size={60} value={d.done ? 1 : 0} color="var(--green)">
-              {d.day}
-            </ProgressRing>
-            <div style={{ flex: 1 }}>
-              <div style={{ fontWeight: 600, fontSize: 16 }}>{d.name}</div>
-              <div className="muted" style={{ fontSize: 12 }}>
-                {d.note}
-              </div>
-            </div>
-          </div>
+        {earlier.map((d) => (
+          <DayRow key={d} day={d} note="Open · catch up any time" />
         ))}
+        {next && <DayRow day={next} note="Opens tomorrow" locked />}
       </div>
 
       <p className="muted" style={{ margin: '14px 28px 0', fontSize: 12, lineHeight: 1.5 }}>
-        Missed a day? Any day that has opened can still be played. Sunday 20 is a rest day.
+        Missed a day? Any day that has opened can still be played. A new day opens each day until Day {totalDays}.
       </p>
 
       <div className="push-bottom" style={{ display: 'flex', justifyContent: 'center', padding: '24px 0 32px' }}>
         <Cta to="/quiz" center>
-          Play Day 3
+          Play Day {day}
         </Cta>
       </div>
     </Phone>
+  )
+}
+
+function DayRow({ day, note, locked }: { day: number; note: string; locked?: boolean }) {
+  return (
+    <div
+      className="card"
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 16,
+        padding: '16px 20px',
+        borderRadius: 32,
+        opacity: locked ? 0.55 : 1,
+      }}
+    >
+      <ProgressRing size={60} value={0}>
+        {day}
+      </ProgressRing>
+      <div style={{ flex: 1 }}>
+        <div style={{ fontWeight: 600, fontSize: 16 }}>Day {day}</div>
+        <div className="muted" style={{ fontSize: 12 }}>
+          {note}
+        </div>
+      </div>
+    </div>
   )
 }

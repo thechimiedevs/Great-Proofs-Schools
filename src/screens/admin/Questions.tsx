@@ -3,18 +3,19 @@ import { Link } from 'react-router-dom'
 import { subjects, type Subject } from '../../assets'
 import { AdminHeader } from '../../components/AdminLayout'
 
+// Questions belong to a programme day, not a date: each child sees Day N's
+// questions on the Nth day after they registered.
 type DayChip = { label: string; tone?: 'live' | 'current' | 'rest' }
 const days: DayChip[] = [
-  { label: 'Mon 14 · Done' },
-  { label: 'Tue 15 · Done' },
-  { label: 'Wed 16 · Live', tone: 'live' },
-  { label: 'Thu 17 · Day 4', tone: 'current' },
-  { label: 'Fri 18' },
-  { label: 'Sat 19' },
-  { label: 'Sun 20 · No quiz', tone: 'rest' },
-  { label: 'Mon 21' },
-  { label: 'Tue 22' },
-  { label: 'Wed 23' },
+  { label: 'Day 1 · Approved', tone: 'live' },
+  { label: 'Day 2 · Approved', tone: 'live' },
+  { label: 'Day 3 · Approved', tone: 'live' },
+  { label: 'Day 4 · Draft', tone: 'current' },
+  { label: 'Day 5' },
+  { label: 'Day 6' },
+  { label: 'Day 7' },
+  { label: 'Day 8' },
+  { label: 'Day 9' },
 ]
 
 const chipTone: Record<NonNullable<DayChip['tone']> | 'default', React.CSSProperties> = {
@@ -88,7 +89,7 @@ const questions: Question[] = [
     text: "Riddle: What has keys but can't open a door?",
     answers: (
       <>
-        Answer shown tomorrow: <b>a piano</b>
+        Answer shown the next day: <b>a piano</b>
       </>
     ),
   },
@@ -99,7 +100,7 @@ export default function Questions() {
 
   return (
     <>
-      <AdminHeader bold="Daily questions" light="Thursday 17 · Day 4">
+      <AdminHeader bold="Daily questions" light="Day 4">
         <Link to="/quiz" className="btn">
           Preview as a child
         </Link>
@@ -160,7 +161,7 @@ export default function Questions() {
           </button>
         </div>
         <span style={{ fontSize: 13 }}>
-          <b>Draft</b> · opens Thu 17 Dec at 7:00 AM · 3 learning + 2 fun
+          <b>Draft</b> · each child sees these on their Day 4 · 3 learning + 2 fun
         </span>
       </div>
 
