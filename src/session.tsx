@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useState } from 'react'
 
 /** The child currently playing on this device. */
 export type Player = {
+  childId: string
   nickname: string
   firstName?: string
   group: 'Rising Star' | 'Shining Star'
@@ -19,7 +20,9 @@ const SessionContext = createContext<Session | null>(null)
 function load(): Player | null {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    return raw ? (JSON.parse(raw) as Player) : null
+    const p = raw ? (JSON.parse(raw) as Player) : null
+    // Sessions from before accounts existed have no childId: make them log in again.
+    return p?.childId ? p : null
   } catch {
     return null
   }
@@ -48,6 +51,6 @@ export function useSession() {
 }
 
 /** Initial shown in the child's avatar circle. */
-export function initialOf(p: Player | null) {
+export function initialOf(p: { nickname: string } | null) {
   return (p?.nickname.trim()[0] ?? '?').toUpperCase()
 }
