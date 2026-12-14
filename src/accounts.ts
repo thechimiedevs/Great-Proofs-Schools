@@ -1,10 +1,14 @@
 /**
  * Family accounts: a parent plus the children they registered, each with a PIN.
  *
- * Stored in this browser's localStorage until the programme has a server, so a
- * child can only log in on the device their parent registered them on. PINs and
- * the parent password are stored as salted PBKDF2 hashes, never as plain text.
- * Keep every read/write behind these functions so a real API can replace them.
+ * - One account per phone number, and per email when one is given.
+ * - Log in = the parent's phone number + one child's 4-digit PIN. The PIN says
+ *   which child is playing, so PINs must differ between children in a family.
+ *
+ * Stored in this browser's localStorage until the programme has a server, so
+ * accounts (and the duplicate checks) only cover this device. PINs and the
+ * parent password are salted PBKDF2 hashes, never plain text. Keep every
+ * read/write behind these functions so a real API can replace them.
  */
 
 export type AgeGroup = 'Rising Star' | 'Shining Star'
@@ -15,20 +19,21 @@ export type Child = {
   nickname: string
   group: AgeGroup
   pin: Secret
-  /** Failed PIN attempts since the last success, and when a lock-out ends. */
-  failedAttempts: number
-  lockedUntil?: number
 }
 
 export type Family = {
   id: string
   parentName: string
+  /** As the parent typed it, for display. Compare with normalizePhone(). */
   whatsapp: string
   email?: string
   password: Secret
   consent: { storeData: true; championsList: boolean; news: boolean }
   createdAt: string
   children: Child[]
+  /** Failed log-ins since the last success, and when a lock-out ends. */
+  failedAttempts?: number
+  lockedUntil?: number
 }
 
 type Secret = { salt: string; hash: string }
@@ -64,6 +69,28 @@ function writeAll(families: Family[]) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(families))
 }
 
+// ---------- normalising ----------
+
+/**
+ * Digits only, with Nigerian numbers in international form, so
+ * "0803 000 0000", "+234 803 000 0000" and "2348030000000" are the same.
+ */
+export function normalizePhone(phone: string) {
+  const digits = phone.replace(/\D/g, '')
+  if (digits.length === 11 && digits.startsWith('0')) return '234' + digits.slice(1)
+  if (digits.length === 13 && digits.startsWith('2340')) return '234' + digits.slice(4)
+  return digits
+}
+
+export const isValidPhone = (phone: string) => {
+  const n = normalizePhone(phone)
+  return n.length >= 10 && n.length <= 15
+}
+
+export const normalizeEmail = (email: string) => email.trim().toLowerCase()
+export const isValidEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
+export const isValidPin = (pin: string) => /^\d{4}$/.test(pin)
+
 // ---------- hashing ----------
 
 const toHex = (buf: ArrayBuffer | Uint8Array) =>
@@ -90,20 +117,35 @@ async function matches(value: string, secret: Secret) {
   return (await derive(value, secret.salt)) === secret.hash
 }
 
-// ---------- validation ----------
+// ---------- duplicate checks ----------
 
-export const isValidPin = (pin: string) => /^\d{4}$/.test(pin)
+const findByPhone = (families: Family[], phone: string) =>
+  families.find((f) => normalizePhone(f.whatsapp) === normalizePhone(phone))
 
-const norm = (s: string) => s.trim().toLowerCase()
+export function phoneTaken(phone: string) {
+  return !!findByPhone(readAll(), phone)
+}
 
-/** True if a child on this device already uses this nickname. */
-export function nicknameTaken(nickname: string) {
-  return readAll().some((f) => f.children.some((c) => norm(c.nickname) === norm(nickname)))
+export function emailTaken(email: string) {
+  const e = normalizeEmail(email)
+  return !!e && readAll().some((f) => f.email && normalizeEmail(f.email) === e)
+}
+
+export class DuplicateAccountError extends Error {
+  field: 'whatsapp' | 'email'
+  constructor(field: 'whatsapp' | 'email') {
+    super(`An account already uses this ${field === 'email' ? 'email' : 'phone number'}.`)
+    this.field = field
+  }
 }
 
 // ---------- public API ----------
 
 export async function registerFamily(input: NewFamily): Promise<Family> {
+  // Checked again here, not only in the form, so a double submit can't slip through.
+  if (phoneTaken(input.whatsapp)) throw new DuplicateAccountError('whatsapp')
+  if (input.email && emailTaken(input.email)) throw new DuplicateAccountError('email')
+
   const children: Child[] = []
   for (const c of input.children) {
     children.push({
@@ -112,56 +154,76 @@ export async function registerFamily(input: NewFamily): Promise<Family> {
       nickname: c.nickname.trim(),
       group: c.group,
       pin: await makeSecret(c.pin),
-      failedAttempts: 0,
     })
   }
   const family: Family = {
     id: crypto.randomUUID(),
     parentName: input.parentName.trim(),
     whatsapp: input.whatsapp.trim(),
-    email: input.email?.trim() || undefined,
+    email: input.email ? normalizeEmail(input.email) || undefined : undefined,
     password: await makeSecret(input.password),
     consent: { storeData: true, championsList: input.championsList, news: input.news },
     createdAt: new Date().toISOString(),
     children,
+    failedAttempts: 0,
   }
   writeAll([...readAll(), family])
   return family
 }
 
-/** Every child registered on this device, for the "Who's playing today?" list. */
-export function listChildren(): Child[] {
-  return readAll().flatMap((f) => f.children)
-}
-
-export type PinResult =
+export type LoginResult =
   | { ok: true; child: Child }
-  | { ok: false; reason: 'wrong'; attemptsLeft: number }
+  | { ok: false; reason: 'no-match'; attemptsLeft?: number }
   | { ok: false; reason: 'locked'; until: number }
-  | { ok: false; reason: 'unknown' }
 
-export async function checkPin(childId: string, pin: string): Promise<PinResult> {
+/** Phone number + PIN. The PIN picks which of the family's children is playing. */
+export async function logIn(phone: string, pin: string): Promise<LoginResult> {
   const families = readAll()
-  const child = families.flatMap((f) => f.children).find((c) => c.id === childId)
-  if (!child) return { ok: false, reason: 'unknown' }
+  const family = findByPhone(families, phone)
+  // Same answer for an unknown number as for a wrong PIN, so the form
+  // doesn't reveal which phone numbers have accounts.
+  if (!family) return { ok: false, reason: 'no-match' }
 
   const now = Date.now()
-  if (child.lockedUntil && child.lockedUntil > now) return { ok: false, reason: 'locked', until: child.lockedUntil }
+  if (family.lockedUntil && family.lockedUntil > now) return { ok: false, reason: 'locked', until: family.lockedUntil }
 
-  if (await matches(pin, child.pin)) {
-    child.failedAttempts = 0
-    child.lockedUntil = undefined
-    writeAll(families)
-    return { ok: true, child }
+  for (const child of family.children) {
+    if (await matches(pin, child.pin)) {
+      family.failedAttempts = 0
+      family.lockedUntil = undefined
+      writeAll(families)
+      return { ok: true, child }
+    }
   }
 
-  child.failedAttempts += 1
-  if (child.failedAttempts >= MAX_ATTEMPTS) {
-    child.failedAttempts = 0
-    child.lockedUntil = now + LOCK_MINUTES * 60_000
+  family.failedAttempts = (family.failedAttempts ?? 0) + 1
+  if (family.failedAttempts >= MAX_ATTEMPTS) {
+    family.failedAttempts = 0
+    family.lockedUntil = now + LOCK_MINUTES * 60_000
     writeAll(families)
-    return { ok: false, reason: 'locked', until: child.lockedUntil }
+    return { ok: false, reason: 'locked', until: family.lockedUntil }
   }
   writeAll(families)
-  return { ok: false, reason: 'wrong', attemptsLeft: MAX_ATTEMPTS - child.failedAttempts }
+  return { ok: false, reason: 'no-match', attemptsLeft: MAX_ATTEMPTS - family.failedAttempts }
+}
+
+// ---------- remembered phone number ----------
+
+const LAST_PHONE_KEY = 'brainboost.lastPhone'
+
+/** The number used for the last log-in on this device, so children don't retype it. */
+export function lastPhone() {
+  try {
+    return localStorage.getItem(LAST_PHONE_KEY) ?? ''
+  } catch {
+    return ''
+  }
+}
+
+export function rememberPhone(phone: string) {
+  try {
+    localStorage.setItem(LAST_PHONE_KEY, phone.trim())
+  } catch {
+    /* storage unavailable */
+  }
 }

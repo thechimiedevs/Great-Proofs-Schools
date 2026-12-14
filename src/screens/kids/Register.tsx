@@ -1,6 +1,16 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { isValidPin, nicknameTaken, registerFamily, type AgeGroup } from '../../accounts'
+import {
+  DuplicateAccountError,
+  emailTaken,
+  isValidEmail,
+  isValidPhone,
+  isValidPin,
+  phoneTaken,
+  rememberPhone,
+  registerFamily,
+  type AgeGroup,
+} from '../../accounts'
 import { img } from '../../assets'
 import { ArrowRight } from '../../components/Icons'
 import { Phone, Title, TopBar } from '../../components/ui'
@@ -67,19 +77,26 @@ function FieldError({ id, errors }: { id: string; errors: Errors }) {
 function validate(form: FormData, children: ChildDraft[]): Errors {
   const e: Errors = {}
   if (!String(form.get('parentName')).trim()) e.parentName = 'Enter your full name.'
-  if (String(form.get('whatsapp')).replace(/\D/g, '').length < 10)
-    e.whatsapp = 'Enter a WhatsApp number we can reach you on.'
+  const phone = String(form.get('whatsapp'))
+  if (!isValidPhone(phone)) e.whatsapp = 'Enter a WhatsApp number we can reach you on.'
+  else if (phoneTaken(phone)) e.whatsapp = 'An account already uses this number. Log in instead.'
+  const email = String(form.get('email') ?? '').trim()
+  if (email && !isValidEmail(email)) e.email = 'Check the email address, or leave it empty.'
+  else if (email && emailTaken(email)) e.email = 'An account already uses this email.'
   if (String(form.get('password')).length < 6) e.password = 'Use at least 6 characters.'
 
-  const seen = new Set<string>()
+  const nicknames = new Set<string>()
+  const pins = new Set<string>()
   children.forEach((c, i) => {
     if (!c.firstName.trim()) e[`firstName${i}`] = "Enter your child's first name."
-    const nick = c.nickname.trim()
+    const nick = c.nickname.trim().toLowerCase()
     if (!nick) e[`nickname${i}`] = 'Choose a nickname.'
-    else if (seen.has(nick.toLowerCase()) || nicknameTaken(nick))
-      e[`nickname${i}`] = 'This nickname is already used here. Try another.'
-    seen.add(nick.toLowerCase())
+    else if (nicknames.has(nick)) e[`nickname${i}`] = 'Each child needs a different nickname.'
+    nicknames.add(nick)
+    // Log in is phone + PIN, so the PIN is what tells siblings apart.
     if (!isValidPin(c.pin)) e[`pin${i}`] = 'The PIN must be exactly 4 numbers.'
+    else if (pins.has(c.pin)) e[`pin${i}`] = 'Each child needs a different PIN.'
+    pins.add(c.pin)
   })
   if (!form.get('consent')) e.consent = 'Please tick this box so we can register your child.'
   return e
@@ -120,9 +137,11 @@ export default function Register() {
       })
       // Nobody is logged in yet: the child still enters their PIN on the next screen.
       setPlayer(null)
-      navigate('/login', { state: { justRegistered: children[0].nickname.trim() } })
-    } catch {
-      setErrors({ form: 'Something went wrong saving your account. Please try again.' })
+      rememberPhone(String(form.get('whatsapp')))
+      navigate('/login', { state: { justRegistered: true } })
+    } catch (err) {
+      if (err instanceof DuplicateAccountError) setErrors({ [err.field]: err.message + ' Log in instead.' })
+      else setErrors({ form: 'Something went wrong saving your account. Please try again.' })
     } finally {
       setSaving(false)
     }
@@ -138,7 +157,10 @@ export default function Register() {
         <Title bold="Register" light="your child" />
       </div>
       <p className="muted" style={{ margin: '8px 28px 0', fontSize: 13 }}>
-        Only a parent or guardian can create an account.
+        Only a parent or guardian can create an account. Already registered?{' '}
+        <Link to="/login" style={{ fontWeight: 600 }}>
+          Log in
+        </Link>
       </p>
 
       <form onSubmit={submit} noValidate style={{ display: 'contents' }}>
@@ -173,7 +195,16 @@ export default function Register() {
             </label>
             <label className="field">
               Email (optional)
-              <input type="email" name="email" autoComplete="email" placeholder="name@email.com" />
+              <input
+                type="email"
+                name="email"
+                data-field="email"
+                autoComplete="email"
+                placeholder="name@email.com"
+                aria-invalid={!!errors.email}
+                aria-describedby={describedBy('email')}
+              />
+              <FieldError id="email" errors={errors} />
             </label>
             <label className="field">
               Parent password
@@ -288,7 +319,7 @@ export default function Register() {
 
         <div style={{ ...stack, marginTop: 12 }}>
           <span className="muted" style={{ fontSize: 12 }}>
-            Your child logs in with the nickname and PIN – no email needed.
+            To play, your child enters your WhatsApp number and their own PIN – no email needed.
           </span>
           <button
             type="button"

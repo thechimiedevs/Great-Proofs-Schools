@@ -1,12 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { checkPin, listChildren } from '../../accounts'
+import { isValidPhone, lastPhone, logIn, rememberPhone } from '../../accounts'
 import { img } from '../../assets'
 import { ArrowRight, Backspace } from '../../components/Icons'
-import { Avatar, Cta, Phone, Wordmark } from '../../components/ui'
-import { initialOf, useSession } from '../../session'
-
-const avatarTints = ['var(--tint-peach)', 'var(--tint-yellow)', 'var(--tint-blue)', 'var(--tint-green)']
+import { Phone, Wordmark } from '../../components/ui'
+import { useSession } from '../../session'
 
 const keyStyle: React.CSSProperties = {
   width: 64,
@@ -28,24 +26,14 @@ export default function Login() {
   const session = useSession()
   const navigate = useNavigate()
   const location = useLocation()
-  const justRegistered = (location.state as { justRegistered?: string } | null)?.justRegistered
+  const justRegistered = (location.state as { justRegistered?: boolean } | null)?.justRegistered
 
-  const [players] = useState(listChildren)
-  const [selected, setSelected] = useState(() => {
-    const want = justRegistered ?? session.player?.nickname
-    return Math.max(0, players.findIndex((p) => p.nickname === want))
-  })
+  const [phone, setPhone] = useState(lastPhone)
   const [pin, setPin] = useState('')
   const [message, setMessage] = useState<string | null>(null)
+  const [phoneError, setPhoneError] = useState<string | null>(null)
   const [checking, setChecking] = useState(false)
-
-  const child = players[selected]
-
-  const choose = (i: number) => {
-    setSelected(i)
-    setPin('')
-    setMessage(null)
-  }
+  const phoneRef = useRef<HTMLInputElement>(null)
 
   const press = (d: string) => {
     setMessage(null)
@@ -53,25 +41,29 @@ export default function Login() {
   }
 
   const submit = async () => {
-    if (!child || pin.length !== 4 || checking) return
+    if (pin.length !== 4 || checking) return
+    if (!isValidPhone(phone)) {
+      setPhoneError("Enter your parent's WhatsApp number.")
+      phoneRef.current?.focus()
+      return
+    }
     setChecking(true)
-    const result = await checkPin(child.id, pin)
+    const result = await logIn(phone, pin)
     setChecking(false)
     setPin('')
     if (result.ok) {
       const c = result.child
+      rememberPhone(phone)
       session.setPlayer({ childId: c.id, nickname: c.nickname, firstName: c.firstName, group: c.group })
       navigate('/home')
     } else if (result.reason === 'locked') {
       setMessage(`Too many tries. Ask a parent, or try again in ${minutesLeft(result.until)} min.`)
-    } else if (result.reason === 'wrong') {
+    } else {
       setMessage(
         result.attemptsLeft === 1
-          ? 'That PIN isn’t right. 1 try left before a short break.'
-          : 'That PIN isn’t right. Try again.',
+          ? 'That number and PIN don’t match. 1 try left before a short break.'
+          : 'That number and PIN don’t match. Try again.',
       )
-    } else {
-      setMessage('We couldn’t find that player. Ask a parent to register again.')
     }
   }
 
@@ -87,32 +79,6 @@ export default function Login() {
     return () => window.removeEventListener('keydown', onKey)
   })
 
-  if (players.length === 0) {
-    return (
-      <Phone>
-        <div style={{ textAlign: 'center', paddingTop: 34 }}>
-          <Wordmark />
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', padding: '40px 32px 0' }}>
-          <img src={img.rabbitReading} alt="" width={180} height={180} />
-          <h1 className="title" style={{ marginTop: 16 }}>
-            No players
-            <br />
-            <span>on this device yet</span>
-          </h1>
-          <p className="muted" style={{ margin: '12px 0 0', fontSize: 14, lineHeight: 1.55 }}>
-            A parent or guardian needs to register first. It takes about two minutes.
-          </p>
-        </div>
-        <div className="push-bottom" style={{ padding: '24px 28px 36px' }}>
-          <Cta to="/register" icon={<ArrowRight />}>
-            Register a child
-          </Cta>
-        </div>
-      </Phone>
-    )
-  }
-
   return (
     <Phone>
       <div style={{ textAlign: 'center', paddingTop: 34 }}>
@@ -124,9 +90,6 @@ export default function Login() {
           Who's
           <br />
           <span>playing today?</span>
-          <span className="muted" style={{ display: 'block', marginTop: 6, fontSize: 14 }}>
-            Tap your name
-          </span>
         </h1>
       </div>
 
@@ -136,43 +99,41 @@ export default function Login() {
           className="bg-tint-green"
           style={{ margin: '16px 22px 0', padding: '12px 16px', borderRadius: 20, fontSize: 13, lineHeight: 1.45 }}
         >
-          Account created! {justRegistered}, enter the PIN your parent chose.
+          Account created! Each child logs in with this number and their own PIN.
         </p>
       )}
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, padding: '18px 22px 0' }}>
-        {players.map((p, i) => {
-          const on = i === selected
-          return (
-            <button
-              key={p.id}
-              type="button"
-              aria-pressed={on}
-              onClick={() => choose(i)}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 10,
-                flex: '1 1 150px',
-                minWidth: 0,
-                padding: 12,
-                borderRadius: 24,
-                background: on ? 'var(--orange)' : 'var(--paper)',
-                border: `1.5px solid ${on ? 'var(--orange)' : 'var(--line)'}`,
-                textAlign: 'left',
-              }}
-            >
-              <Avatar letter={initialOf(p)} bg={on ? 'var(--paper)' : avatarTints[i % avatarTints.length]} fontSize={18} />
-              <span style={{ minWidth: 0 }}>
-                <span style={{ display: 'block', fontWeight: 600, fontSize: 14, overflowWrap: 'anywhere' }}>{p.nickname}</span>
-                <span style={{ fontSize: 11 }}>{p.group}</span>
-              </span>
-            </button>
-          )
-        })}
+      <div style={{ padding: '18px 24px 0' }}>
+        <label className="field">
+          Parent's WhatsApp number
+          <input
+            ref={phoneRef}
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            placeholder="0803 000 0000"
+            value={phone}
+            onChange={(e) => {
+              setPhone(e.target.value)
+              setPhoneError(null)
+              setMessage(null)
+            }}
+            onKeyDown={(e) => {
+              // Done with the number: put the keyboard away and use the keypad.
+              if (e.key === 'Enter') e.currentTarget.blur()
+            }}
+            aria-invalid={!!phoneError}
+            aria-describedby={phoneError ? 'phone-error' : undefined}
+          />
+          {phoneError && (
+            <span id="phone-error" role="alert" style={{ fontSize: 12, fontWeight: 500, color: 'var(--warn-text)' }}>
+              {phoneError}
+            </span>
+          )}
+        </label>
       </div>
 
-      <p style={{ margin: '24px 0 10px', textAlign: 'center', fontWeight: 600, fontSize: 15 }}>Enter your secret PIN</p>
+      <p style={{ margin: '22px 0 10px', textAlign: 'center', fontWeight: 600, fontSize: 15 }}>Enter your secret PIN</p>
       <div
         style={{ display: 'flex', justifyContent: 'center', gap: 14 }}
         role="img"
@@ -224,7 +185,7 @@ export default function Login() {
         </button>
         <button
           type="button"
-          aria-label="Go"
+          aria-label="Log in"
           disabled={pin.length !== 4 || checking}
           style={{
             ...keyStyle,
@@ -245,9 +206,12 @@ export default function Login() {
         style={{ padding: '24px 0 28px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, fontSize: 13 }}
       >
         <span className="muted">Forgot your PIN? Ask a parent.</span>
-        <Link to="/register" style={{ fontWeight: 600 }}>
-          Register another child
-        </Link>
+        <span className="muted">
+          New here?{' '}
+          <Link to="/register" style={{ fontWeight: 600 }}>
+            Create an account
+          </Link>
+        </span>
       </div>
     </Phone>
   )
