@@ -61,10 +61,32 @@ const STORAGE_KEY = 'brainboost.families'
 function readAll(): Family[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    return raw ? (JSON.parse(raw) as Family[]) : []
+    return raw ? resetProgressOnce(JSON.parse(raw) as Family[]) : []
   } catch {
     return []
   }
+}
+
+/**
+ * One-off clean start for accounts made before per-child days existed.
+ * The first time this version runs on a device, every child already
+ * registered there restarts at Day 1 today and any log-in lock is cleared.
+ * Bump PROGRESS_RESET to do it again; accounts created afterwards are untouched.
+ */
+const PROGRESS_RESET = '2026-12-14'
+const RESET_KEY = 'brainboost.progressReset'
+
+function resetProgressOnce(families: Family[]): Family[] {
+  if (localStorage.getItem(RESET_KEY) === PROGRESS_RESET) return families
+  const now = new Date().toISOString()
+  for (const f of families) {
+    f.failedAttempts = 0
+    f.lockedUntil = undefined
+    for (const c of f.children) c.startedAt = now
+  }
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(families))
+  localStorage.setItem(RESET_KEY, PROGRESS_RESET)
+  return families
 }
 
 function writeAll(families: Family[]) {

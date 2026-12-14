@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { img, subjects, type Subject } from '../../assets'
 import { ArrowRight, Check } from '../../components/Icons'
-import { Avatar, Phone, ProgressRing } from '../../components/ui'
+import ProfileMenu from '../../components/ProfileMenu'
+import { Phone } from '../../components/ui'
 import { useProgramme } from '../../programme'
-import { initialOf, useSession } from '../../session'
+import { useSession } from '../../session'
 
 const today: { subject: Subject; label: string }[] = [
   { subject: 'maths', label: 'Maths' },
@@ -25,7 +26,7 @@ export default function Home() {
   return (
     <Phone>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '24px 28px 0' }}>
-        <Avatar letter={initialOf(player)} />
+        <ProfileMenu />
         <span
           style={{
             display: 'flex',
@@ -38,7 +39,7 @@ export default function Home() {
             fontSize: 14,
           }}
         >
-          <img src={img.star} alt="" width={20} height={20} />9 stars
+          <img src={img.star} alt="" width={20} height={20} />0 stars
         </span>
       </div>
 
@@ -125,16 +126,19 @@ export default function Home() {
         Messages from your school
       </Link>
 
-      <div className="dock push-bottom">
+      <div className="dock dock--sticky push-bottom">
         <img src={img.maths} alt="" width={44} height={44} />
         <div className="dock__text">
-          <div className="dock__title">Play Day {day}</div>
+          <div className="dock__title">Day {day} quiz</div>
           <div className="dock__sub">5 questions</div>
         </div>
-        <Link to="/quiz" aria-label={`Play Day ${day}`}>
-          <ProgressRing size={54} value={0} track="var(--ink-track)" color="var(--orange)">
-            <ArrowRight />
-          </ProgressRing>
+        <Link
+          to="/quiz"
+          className="btn"
+          style={{ height: 52, padding: '0 20px', gap: 8, background: 'var(--orange)', borderColor: 'var(--orange)', fontSize: 15 }}
+        >
+          Start quiz
+          <ArrowRight size={20} />
         </Link>
       </div>
     </Phone>
