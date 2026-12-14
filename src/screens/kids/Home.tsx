@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { img, subjects, type Subject } from '../../assets'
 import { ArrowRight, Check } from '../../components/Icons'
 import { Avatar, Phone, ProgressRing } from '../../components/ui'
+import { initialOf, useSession } from '../../session'
 
 const today: { subject: Subject; label: string }[] = [
   { subject: 'maths', label: 'Maths' },
@@ -13,11 +14,15 @@ const today: { subject: Subject; label: string }[] = [
 
 export default function Home() {
   const [checkedIn, setCheckedIn] = useState(false)
+  const { player } = useSession()
+
+  // Home belongs to a logged-in child; send anyone else to pick their name first.
+  if (!player) return <Navigate to="/login" replace />
 
   return (
     <Phone>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '24px 28px 0' }}>
-        <Avatar letter="C" />
+        <Avatar letter={initialOf(player)} />
         <span
           style={{
             display: 'flex',
@@ -35,7 +40,7 @@ export default function Home() {
       </div>
 
       <h1 className="title" style={{ margin: '26px 28px 0', fontSize: 24, lineHeight: 1.3 }}>
-        Hi StarDera,
+        Hi {player.nickname},
         <br />
         <span>ready for Day 3?</span>
       </h1>

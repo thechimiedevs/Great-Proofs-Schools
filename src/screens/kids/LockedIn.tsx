@@ -1,8 +1,10 @@
 import { img } from '../../assets'
 import { ArrowRight } from '../../components/Icons'
 import { Cta, Phone, Title } from '../../components/ui'
+import { useSession } from '../../session'
 
 export default function LockedIn() {
+  const { player } = useSession()
   return (
     <Phone>
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '44px 28px 0', textAlign: 'center' }}>
@@ -19,7 +21,7 @@ export default function LockedIn() {
         </div>
         <Title bold="All 5 answers" light="locked in!" style={{ marginTop: 16, lineHeight: 1.25 }} />
         <p className="muted" style={{ margin: '10px 0 0', fontSize: 14, lineHeight: 1.55 }}>
-          Well done, StarDera. You earned 2 fun stars just for playing.
+          Well done{player ? `, ${player.nickname}` : ''}. You earned 2 fun stars just for playing.
         </p>
       </div>
 

@@ -2,13 +2,14 @@ import { useState } from 'react'
 import { img } from '../../assets'
 import { Lock, Send } from '../../components/Icons'
 import { Phone, Title, TopBar } from '../../components/ui'
+import { useSession } from '../../session'
 
 type Msg =
   | { kind: 'date'; text: string }
   | { kind: 'school'; from: string; text: string; highlight?: boolean }
   | { kind: 'me'; text: string }
 
-const initial: Msg[] = [
+const sample = (nickname: string): Msg[] => [
   { kind: 'date', text: 'Mon 14 Dec' },
   {
     kind: 'school',
@@ -20,7 +21,7 @@ const initial: Msg[] = [
   {
     kind: 'school',
     from: 'Great Proof Team',
-    text: "Great question, StarDera! Plants use sunlight to make their own food. It's called photosynthesis.",
+    text: `Great question, ${nickname}! Plants use sunlight to make their own food. It's called photosynthesis.`,
   },
   { kind: 'date', text: 'Today' },
   {
@@ -35,7 +36,8 @@ const meta: React.CSSProperties = { fontSize: 11, fontWeight: 600, color: 'var(-
 const bubble: React.CSSProperties = { padding: '14px 16px', fontSize: 14, lineHeight: 1.5 }
 
 export default function Messages() {
-  const [messages, setMessages] = useState(initial)
+  const { player } = useSession()
+  const [messages, setMessages] = useState(() => sample(player?.nickname ?? 'friend'))
   const [draft, setDraft] = useState('')
 
   const send = (e: React.FormEvent) => {

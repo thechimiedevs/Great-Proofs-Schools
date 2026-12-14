@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { img } from '../../assets'
 import { ArrowRight } from '../../components/Icons'
-import { Cta, Phone, Title, TopBar } from '../../components/ui'
+import { Phone, Title, TopBar } from '../../components/ui'
+import { useSession } from '../../session'
 
 type AgeGroup = 'rising' | 'shining'
 
@@ -50,6 +51,21 @@ function AgeButton({
 
 export default function Register() {
   const [age, setAge] = useState<AgeGroup>('shining')
+  const { setPlayer } = useSession()
+  const navigate = useNavigate()
+
+  const submit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    const form = new FormData(e.currentTarget)
+    const firstName = String(form.get('childName') ?? '').trim()
+    const nickname = String(form.get('nickname') ?? '').trim() || firstName
+    setPlayer({
+      nickname,
+      firstName: firstName || undefined,
+      group: age === 'rising' ? 'Rising Star' : 'Shining Star',
+    })
+    navigate('/login')
+  }
 
   return (
     <Phone>
@@ -62,7 +78,7 @@ export default function Register() {
         Only a parent or guardian can create an account.
       </p>
 
-      <form onSubmit={(e) => e.preventDefault()} style={{ display: 'contents' }}>
+      <form onSubmit={submit} style={{ display: 'contents' }}>
         <fieldset style={{ border: 0, margin: '24px 0 0', padding: 0 }}>
           <legend style={{ ...sectionTitle, padding: '0 28px' }}>Parent or guardian</legend>
           <div style={stack}>
@@ -118,7 +134,7 @@ export default function Register() {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12 }}>
               <label className="field">
                 Nickname
-                <input type="text" name="nickname" placeholder="StarDera" />
+                <input type="text" name="nickname" placeholder="StarDera" required />
               </label>
               <label className="field">
                 4-digit PIN
@@ -170,9 +186,10 @@ export default function Register() {
         </div>
 
         <div style={{ padding: '24px 28px 34px' }}>
-          <Cta to="/login" icon={<ArrowRight />}>
+          <button type="submit" className="cta" style={{ width: '100%' }}>
             Create account
-          </Cta>
+            <ArrowRight />
+          </button>
         </div>
       </form>
     </Phone>

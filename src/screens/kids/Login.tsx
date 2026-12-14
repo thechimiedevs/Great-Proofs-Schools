@@ -3,11 +3,14 @@ import { Link, useNavigate } from 'react-router-dom'
 import { img } from '../../assets'
 import { ArrowRight, Backspace } from '../../components/Icons'
 import { Avatar, Phone, Wordmark } from '../../components/ui'
+import { initialOf, useSession, type Player } from '../../session'
 
-const players = [
-  { letter: 'C', nick: 'StarDera', group: 'Shining Star', bg: 'var(--paper)' },
-  { letter: 'T', nick: 'TobiBee', group: 'Rising Star', bg: 'var(--tint-yellow)' },
+// Sample children on this family's account (until there's a backend).
+const family: Player[] = [
+  { nickname: 'StarDera', firstName: 'Chidera', group: 'Shining Star' },
+  { nickname: 'TobiBee', firstName: 'Tobi', group: 'Rising Star' },
 ]
+const avatarTints = ['var(--tint-peach)', 'var(--tint-yellow)', 'var(--tint-blue)', 'var(--tint-green)']
 
 const keyStyle: React.CSSProperties = {
   width: 64,
@@ -24,7 +27,15 @@ const keyStyle: React.CSSProperties = {
 }
 
 export default function Login() {
-  const [player, setPlayer] = useState(0)
+  const session = useSession()
+  // A child who just registered (or played before) appears first in the list.
+  const players =
+    session.player && !family.some((f) => f.nickname === session.player!.nickname)
+      ? [session.player, ...family]
+      : family
+  const [player, setPlayer] = useState(() =>
+    Math.max(0, players.findIndex((p) => p.nickname === session.player?.nickname)),
+  )
   const [pin, setPin] = useState('')
   const navigate = useNavigate()
 
@@ -52,7 +63,7 @@ export default function Login() {
           const on = i === player
           return (
             <button
-              key={p.nick}
+              key={p.nickname}
               type="button"
               aria-pressed={on}
               onClick={() => {
@@ -72,9 +83,9 @@ export default function Login() {
                 textAlign: 'left',
               }}
             >
-              <Avatar letter={p.letter} bg={on ? 'var(--paper)' : p.bg} fontSize={18} />
+              <Avatar letter={initialOf(p)} bg={on ? 'var(--paper)' : avatarTints[i % avatarTints.length]} fontSize={18} />
               <span>
-                <span style={{ display: 'block', fontWeight: 600, fontSize: 14 }}>{p.nick}</span>
+                <span style={{ display: 'block', fontWeight: 600, fontSize: 14 }}>{p.nickname}</span>
                 <span style={{ fontSize: 11 }}>{p.group}</span>
               </span>
             </button>
@@ -130,7 +141,10 @@ export default function Login() {
           type="button"
           aria-label="Go"
           style={{ ...keyStyle, background: 'var(--ink)', borderColor: 'var(--ink)', color: 'var(--paper)' }}
-          onClick={() => navigate('/home')}
+          onClick={() => {
+            session.setPlayer(players[player])
+            navigate('/home')
+          }}
         >
           <ArrowRight />
         </button>
