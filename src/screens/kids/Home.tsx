@@ -1,0 +1,134 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { img, subjects, type Subject } from '../../assets'
+import { ArrowRight, Check } from '../../components/Icons'
+import { Avatar, Phone, ProgressRing } from '../../components/ui'
+
+const today: { subject: Subject; label: string }[] = [
+  { subject: 'maths', label: 'Maths' },
+  { subject: 'english', label: 'English' },
+  { subject: 'science', label: 'Science' },
+  { subject: 'fun', label: 'Fun ×2' },
+]
+
+export default function Home() {
+  const [checkedIn, setCheckedIn] = useState(false)
+
+  return (
+    <Phone>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '24px 28px 0' }}>
+        <Avatar letter="C" />
+        <span
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 6,
+            padding: '8px 14px',
+            borderRadius: 999,
+            background: 'var(--fill)',
+            fontWeight: 600,
+            fontSize: 14,
+          }}
+        >
+          <img src={img.star} alt="" width={20} height={20} />9 stars
+        </span>
+      </div>
+
+      <h1 className="title" style={{ margin: '26px 28px 0', fontSize: 24, lineHeight: 1.3 }}>
+        Hi StarDera,
+        <br />
+        <span>ready for Day 3?</span>
+      </h1>
+
+      <button
+        type="button"
+        onClick={() => setCheckedIn(true)}
+        aria-pressed={checkedIn}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 10,
+          margin: '20px 24px 0',
+          height: 52,
+          padding: '0 18px',
+          border: 'none',
+          borderRadius: 18,
+          background: checkedIn ? 'var(--tint-green)' : 'var(--fill)',
+          fontSize: 14,
+          color: checkedIn ? 'var(--green-text)' : 'var(--ink-soft)',
+          fontWeight: checkedIn ? 600 : 400,
+        }}
+      >
+        <Check stroke={checkedIn ? 'var(--green-text)' : 'var(--ink)'} />
+        {checkedIn ? 'Checked in for today' : 'Tap to check in for today'}
+      </button>
+
+      <h2 style={{ margin: '26px 28px 14px', fontWeight: 600, fontSize: 17 }}>Today's questions</h2>
+      <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0 28px' }}>
+        {today.map(({ subject, label }) => (
+          <div key={subject} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+            <div
+              className={subjects[subject].tint}
+              style={{ width: 64, height: 64, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+            >
+              <img src={subjects[subject].icon} alt="" width={38} height={38} />
+            </div>
+            <span className="muted" style={{ fontSize: 13 }}>
+              {label}
+            </span>
+          </div>
+        ))}
+      </div>
+
+      <h2 style={{ margin: '28px 28px 14px', fontWeight: 600, fontSize: 17 }}>My Brain Boost</h2>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: '1.15fr 1fr',
+          gridTemplateRows: '150px 150px',
+          gap: 14,
+          padding: '0 24px',
+        }}
+      >
+        <Link to="/quiz" className="bg-orange tile" style={{ gridRow: 'span 2' }}>
+          <img src={img.rabbitQuiz} alt="" style={{ width: 150, height: 150, alignSelf: 'center', maxWidth: '100%' }} />
+          <div>
+            <div style={{ fontWeight: 600, fontSize: 17 }}>Day 3 quiz</div>
+            <div style={{ fontSize: 12 }}>5 questions · open till 9 PM</div>
+          </div>
+        </Link>
+        <Link to="/results" className="bg-blue tile">
+          <img src={img.trophy} alt="" width={56} height={56} />
+          <div>
+            <div style={{ fontWeight: 600, fontSize: 15 }}>Day 2 results</div>
+            <div style={{ fontSize: 12 }}>4 stars earned</div>
+          </div>
+        </Link>
+        <Link to="/days" className="bg-green tile">
+          <img src={img.calendar} alt="" width={52} height={52} />
+          <div>
+            <div style={{ fontWeight: 600, fontSize: 15 }}>All days</div>
+            <div style={{ fontSize: 12 }}>Catch up here</div>
+          </div>
+        </Link>
+      </div>
+
+      <Link to="/messages" style={{ margin: '18px 28px 24px', fontSize: 13, fontWeight: 600, alignSelf: 'flex-start' }}>
+        Messages from your school
+      </Link>
+
+      <div className="dock push-bottom">
+        <img src={img.maths} alt="" width={44} height={44} />
+        <div className="dock__text">
+          <div className="dock__title">Continue Day 3</div>
+          <div className="dock__sub">2 / 5 answered</div>
+        </div>
+        <Link to="/quiz" aria-label="Continue quiz">
+          <ProgressRing size={54} value={0.4} track="var(--ink-track)" color="var(--orange)">
+            <ArrowRight />
+          </ProgressRing>
+        </Link>
+      </div>
+    </Phone>
+  )
+}
