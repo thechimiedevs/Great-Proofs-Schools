@@ -15,6 +15,12 @@ npm run dev
 
 `npm run build` type-checks and builds to `dist/`.
 
+## Deploy
+
+Hosted on Vercel, imported from this GitHub repo: every push to `main` deploys to production and
+every other branch gets a preview URL. `vercel.json` sends all paths to `index.html` so routes like
+`/home` and `/admin/inbox` work on refresh.
+
 ## Screens
 
 | Route | Screen |
